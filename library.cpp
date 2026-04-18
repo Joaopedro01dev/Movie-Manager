@@ -179,20 +179,33 @@ void Library::filtrarFilmes(const std::string& criterio, const std::string& valo
     }
 }
 
-void Library::reproduzirFilme(std::string& titulo) const {
+void Library::reproduzirFilme(std::string& tituloBusca) const {
     for (const auto& f : filmes) {
-        if (f.getTitulo() == titulo) {
-            std::ifstream testeArquivo(f.getCaminho());
+        if (f.getTitulo() == tituloBusca) {
             
-            if (!testeArquivo.good()) {
-                std::cout << "Erro: Arquivo de video nao encontrado no caminho: " << f.getCaminho() << "\n";
+            std::ifstream teste(f.getCaminho());
+            if (!teste.good()) {
+                std::cout << "Erro: Arquivo nao encontrado no caminho: " << f.getCaminho() << "\n";
                 return;
             }
-            testeArquivo.close();
+            teste.close();
 
-            std::cout << "Iniciando: " << f.getTitulo() << "...\n";
-            std::cout << "Abrindo o arquivo: " << f.getCaminho() << "\n";
-            std::string comando = "start \"\" \"" + f.getCaminho() + "\"";
+            std::string comando;
+            std::string caminho = f.getCaminho();
+
+            #ifdef _WIN32
+                comando = "start \"\" \"" + caminho + "\"";
+            #elif __APPLE__
+                comando = "open \"" + caminho + "\"";
+            #elif __linux__
+                comando = "xdg-open \"" + caminho + "\"";
+            #else
+                std::cout << "Erro: Sistema operacional nao suportado para reproducao automatica.\n";
+                return;
+            #endif
+
+            std::cout << "Abrindo: " << f.getTitulo() << "...\n";
+            std::cout << "Caminho do arquivo: " << f.getCaminho() << "\n";
             system(comando.c_str());
             return;
         }
