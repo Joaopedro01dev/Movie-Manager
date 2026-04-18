@@ -76,16 +76,28 @@ void Library::atualizarInformacoes(const std::string& titulo){
         if(f.getTitulo() == titulo){
             std::string entrada;
 
-            std::cout << "Ano atual: " << f.getAno() << ". Digite o novo ano ou pressione Enter para manter: ";
+            std::cout << "Titulo atual: " << f.getTitulo() << ". Digite o novo titulo ou pressione Enter para manter: ";
             std::getline(std::cin, entrada);
             if(!entrada.empty()){
-                f.setAno(std::stoi(entrada));
+                f.setTitulo(entrada);
+            }
+
+            std::cout << "Caminho atual: " << f.getCaminho() << ". Digite o novo caminho ou pressione Enter para manter: ";
+            std::getline(std::cin, entrada);
+            if(!entrada.empty()){
+                f.setCaminho(entrada);
             }
 
             std::cout << "Genero atual: " << f.getGenero() << ". Digite o novo genero ou pressione Enter para manter: ";
             std::getline(std::cin, entrada);
             if(!entrada.empty()){
                 f.setGenero(entrada);
+            }
+
+            std::cout << "Ano atual: " << f.getAno() << ". Digite o novo ano ou pressione Enter para manter: ";
+            std::getline(std::cin, entrada);
+            if(!entrada.empty()){
+                f.setAno(std::stoi(entrada));
             }
 
             salvarTodosNoArquivo();

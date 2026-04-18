@@ -21,6 +21,8 @@ public:
 
     void setGenero(const std::string& g){genero = g;}
     void setAno(int a){ano = a;}
+    void setCaminho(const std::string& c){caminho = c;}
+    void setTitulo(const std::string& t){titulo = t;}
     void setRating(int r){
         if(r >= 1 && r <= 5){
             rating = r;
