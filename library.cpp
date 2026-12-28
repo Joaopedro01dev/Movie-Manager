@@ -2,10 +2,34 @@
 #include <iostream>
 #include <vector>
 #include <fstream>
-#include <sstream>
 #include <cstdlib>
 #include <algorithm>
-#include <fstream>
+
+bool converterInteiro(const std::string& texto, int& numero){
+    try{
+        size_t posicao = 0;
+        int valor = std::stoi(texto, &posicao);
+
+        if(texto.find_first_not_of(" \r", posicao) != std::string::npos) return false;
+
+        numero = valor;
+        return true;
+    }
+    catch(const std::exception&){
+        return false;
+    }
+}
+
+bool campoValido(const std::string& texto){
+    return texto.find('|') == std::string::npos;
+}
+
+std::string removerAspas(const std::string& texto){
+    if(texto.size() >= 2 && texto.front() == '"' && texto.back() == '"'){
+        return texto.substr(1, texto.size() - 2);
+    }
+    return texto;
+}
 
 Library::Library(){
     std::ofstream arquivo(nomeDoArquivo, std::ios::app);
@@ -23,23 +47,22 @@ void Library::carregarDoArquivo(){
     while(std::getline(arquivo, linha)){
         if(linha.empty()) continue;
 
-        std::stringstream ss(linha);
-        std::string t, c, g, anoStr, ratingStr;
+        std::string campos[4];
+        bool completa = true;
 
-        std::getline(ss, t, '|');
-        std::getline(ss, c, '|');
-        std::getline(ss, g, '|');
-        std::getline(ss, anoStr, '|');
-        std::getline(ss, ratingStr, '|');
-
-        try{
-            int ano = std::stoi(anoStr);
-            int rating = std::stoi(ratingStr);
-
-            filmes.push_back(Movie(t, c, g, ano, rating));
+        for(int i = 3; i >= 0; i--){
+            size_t separador = linha.rfind('|');
+            if(separador == std::string::npos){
+                completa = false;
+                break;
+            }
+            campos[i] = linha.substr(separador + 1);
+            linha.erase(separador);
         }
-        catch(...){
-            continue;
+
+        int ano, rating;
+        if(completa && converterInteiro(campos[2], ano) && converterInteiro(campos[3], rating)){
+            filmes.push_back(Movie(linha, campos[0], campos[1], ano, rating));
         }
     }
 
@@ -74,31 +97,37 @@ void Library::atualizarInformacoes(const std::string& titulo){
 
     for(auto& f: filmes){
         if(f.getTitulo() == titulo){
-            std::string entrada;
+            std::string novoTitulo, novoCaminho, novoGenero, entrada;
+            int novoAno = f.getAno();
 
             std::cout << "Titulo atual: " << f.getTitulo() << ". Digite o novo titulo ou pressione Enter para manter: ";
-            std::getline(std::cin, entrada);
-            if(!entrada.empty()){
-                f.setTitulo(entrada);
-            }
+            std::getline(std::cin, novoTitulo);
 
             std::cout << "Caminho atual: " << f.getCaminho() << ". Digite o novo caminho ou pressione Enter para manter: ";
-            std::getline(std::cin, entrada);
-            if(!entrada.empty()){
-                f.setCaminho(entrada);
+            while(std::getline(std::cin, novoCaminho) && !campoValido(novoCaminho)){
+                std::cout << "O caminho nao pode conter '|'. Digite novamente: ";
             }
 
             std::cout << "Genero atual: " << f.getGenero() << ". Digite o novo genero ou pressione Enter para manter: ";
-            std::getline(std::cin, entrada);
-            if(!entrada.empty()){
-                f.setGenero(entrada);
+            while(std::getline(std::cin, novoGenero) && !campoValido(novoGenero)){
+                std::cout << "O genero nao pode conter '|'. Digite novamente: ";
             }
 
             std::cout << "Ano atual: " << f.getAno() << ". Digite o novo ano ou pressione Enter para manter: ";
-            std::getline(std::cin, entrada);
-            if(!entrada.empty()){
-                f.setAno(std::stoi(entrada));
+            while(std::getline(std::cin, entrada) && !entrada.empty()){
+                if(converterInteiro(entrada, novoAno) && novoAno > 0) break;
+
+                novoAno = f.getAno();
+                std::cout << "Ano invalido! Digite novamente ou pressione Enter para manter: ";
             }
+
+            if(!std::cin) return;
+
+            novoCaminho = removerAspas(novoCaminho);
+            if(!novoTitulo.empty()) f.setTitulo(novoTitulo);
+            if(!novoCaminho.empty()) f.setCaminho(novoCaminho);
+            if(!novoGenero.empty()) f.setGenero(novoGenero);
+            f.setAno(novoAno);
 
             salvarTodosNoArquivo();
             std::cout << "Filme atualizado com sucesso!\n";
@@ -113,12 +142,12 @@ void Library::avaliarFilme(const std::string& titulo){
     for(auto& f : filmes){
         if(f.getTitulo() == titulo){
             std::cout << "Digite uma nota de 1 a 5: ";
+            std::string entrada;
             int nota;
-            
-            if (!(std::cin >> nota)) {
+
+            std::getline(std::cin, entrada);
+            if(!converterInteiro(entrada, nota)){
                 std::cout << "Entrada invalida! Digite um numero.\n";
-                std::cin.clear();
-                std::cin.ignore(1000, '\n');
                 return;
             }
 
@@ -131,12 +160,11 @@ void Library::avaliarFilme(const std::string& titulo){
                 std::cout << "Erro: " << e.what() << "\n";
             }
 
-            salvarTodosNoArquivo();
             return;
         }
     }
 
-    std::cout << "Filme não encontrado!\n";
+    std::cout << "Filme nao encontrado!\n";
 }
 
 void Library::listarFilmes() const{
@@ -155,27 +183,32 @@ void Library::listarFilmes() const{
 
 void Library::filtrarFilmes(const std::string& criterio, const std::string& valorBusca){
     std::vector<Movie> encontrados;
+    int numero = 0;
 
-    try{
-        for(const auto& f : filmes){
-            bool bateuFiltro = false;
-
-            if(criterio == "genero"){
-                bateuFiltro = (f.getGenero() == valorBusca);
-            }
-            else if(criterio == "ano"){
-                bateuFiltro = (f.getAno() == std::stoi(valorBusca));
-            }
-            else if(criterio == "avaliacao"){
-                bateuFiltro = (f.getRating() == std::stoi(valorBusca));
-            }
-
-            if(bateuFiltro) encontrados.push_back(f);
-        }
+    if(criterio != "genero" && criterio != "ano" && criterio != "avaliacao"){
+        std::cout << "Criterio invalido! Use genero, ano ou avaliacao.\n";
+        return;
     }
-    catch(...){
+
+    if(criterio != "genero" && !converterInteiro(valorBusca, numero)){
         std::cout << "Erro: O valor de busca para ano ou avaliacao deve ser numerico!\n";
         return;
+    }
+
+    for(const auto& f : filmes){
+        bool bateuFiltro = false;
+
+        if(criterio == "genero"){
+            bateuFiltro = (f.getGenero() == valorBusca);
+        }
+        else if(criterio == "ano"){
+            bateuFiltro = (f.getAno() == numero);
+        }
+        else{
+            bateuFiltro = (f.getRating() == numero);
+        }
+
+        if(bateuFiltro) encontrados.push_back(f);
     }
 
     if(encontrados.empty()){
@@ -195,7 +228,8 @@ void Library::reproduzirFilme(std::string& tituloBusca) const {
     for (const auto& f : filmes) {
         if (f.getTitulo() == tituloBusca) {
             
-            std::ifstream teste(f.getCaminho());
+            std::string caminho = removerAspas(f.getCaminho());
+            std::ifstream teste(caminho);
             if (!teste.good()) {
                 std::cout << "Erro: Arquivo nao encontrado no caminho: " << f.getCaminho() << "\n";
                 return;
@@ -203,7 +237,6 @@ void Library::reproduzirFilme(std::string& tituloBusca) const {
             teste.close();
 
             std::string comando;
-            std::string caminho = f.getCaminho();
 
             #ifdef _WIN32
                 comando = "start \"\" \"" + caminho + "\"";

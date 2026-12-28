@@ -18,6 +18,19 @@ void menu(){
     cout << "Escolha uma opcao: ";
 }
 
+string lerCampo(const string& mensagem, bool permiteBarra){
+    string texto;
+
+    cout << mensagem;
+    while(getline(cin, texto)){
+        if(!texto.empty() && (permiteBarra || campoValido(texto))) break;
+
+        if(texto.empty()) cout << "O campo nao pode ficar vazio. Digite novamente: ";
+        else cout << "O campo nao pode conter '|'. Digite novamente: ";
+    }
+    return texto;
+}
+
 int main(){
     Library biblioteca;
     int opcao = 0;
@@ -25,26 +38,32 @@ int main(){
     while(opcao != 8){
         menu();
 
-        if(!(cin >> opcao)){
+        string entrada;
+        if(!getline(cin, entrada)){
+            cout << "\n";
+            break;
+        }
+
+        if(!converterInteiro(entrada, opcao)){
             cout << "Opcao invalida! Digite um numero entre 1 e 8!\n";
             continue;
         }
 
-        cin.ignore();
         switch(opcao){
             case 1: {
-                string t, c, g;
-                int a;
+                string t = lerCampo("Digite o nome do filme: ", true);
+                string c = removerAspas(lerCampo("Digite o caminho do arquivo de video: ", false));
+                string g = lerCampo("Digite o genero do filme: ", false);
+                string ano;
+                int a = 0;
 
-                cout << "Digite o nome do filme: ";
-                getline(cin, t);
-                cout << "Digite o caminho do arquivo de video: ";
-                getline(cin, c);
-                cout << "Digite o genero do filme: ";
-                getline(cin, g);
                 cout << "Digite o ano de lancamento: ";
-                cin >> a;
-                
+                while(getline(cin, ano) && (!converterInteiro(ano, a) || a <= 0)){
+                    cout << "Ano invalido! Digite novamente: ";
+                }
+
+                if(!cin) break;
+
                 biblioteca.adicionarFilme(Movie(t, c, g, a));
                 break;
             }

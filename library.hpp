@@ -4,6 +4,10 @@
 #include <string>
 #include <vector>
 
+bool converterInteiro(const std::string& texto, int& numero);
+bool campoValido(const std::string& texto);
+std::string removerAspas(const std::string& texto);
+
 class Library{
 private:
     std::vector<Movie> filmes;
